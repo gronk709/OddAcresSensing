@@ -18,7 +18,7 @@ const RANGES = [6, 24, 48] as const;
 type Range = (typeof RANGES)[number];
 
 export default function Dashboard({
-  initialRows, device, deviceId, locationName, historyHours, switcher,
+  initialRows, device, deviceId, locationName, historyHours, switcher, hives,
 }: {
   initialRows: Reading[];
   device: Device | null;
@@ -26,6 +26,7 @@ export default function Dashboard({
   locationName: string | null;
   historyHours: number;
   switcher: ReactNode;
+  hives: ReactNode;
 }) {
   const [rows, setRows] = useState<Reading[]>(initialRows);
   const [current, setCurrent] = useState<Current>(() => foldCurrent(initialRows));
@@ -139,6 +140,7 @@ export default function Dashboard({
             <code>supabase functions logs ttn-ingest</code>.
           </p>
         </div>
+        {hives}
       </main>
     );
   }
@@ -279,6 +281,8 @@ export default function Dashboard({
 
         <StationHealth current={current} now={now} />
       </div>
+
+      {hives}
     </main>
   );
 }

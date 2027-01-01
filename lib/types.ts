@@ -39,6 +39,30 @@ export type Device = {
 
 export type LocationOption = { id: string; name: string; slug: string; deviceId: string };
 
+/** One hive-monitor uplink. A reading cycle spans several, so most fields are null. */
+export type HiveReading = {
+  time: string;
+  f_cnt: number | null;
+  weight_kg: number | null;
+  hive_temp_c: number | null;
+  battery_v: number | null;
+  solar_v: number | null;
+  soil_moisture_10cm: number | null;
+  soil_moisture_20cm: number | null;
+  soil_moisture_30cm: number | null;
+  soil_moisture_40cm: number | null;
+  soil_temp_10cm: number | null;
+  soil_temp_20cm: number | null;
+  soil_temp_30cm: number | null;
+  soil_temp_40cm: number | null;
+};
+
+export const HIVE_COLUMNS = [
+  "time", "f_cnt", "weight_kg", "hive_temp_c", "battery_v", "solar_v", "soil_moisture_10cm", "soil_moisture_20cm", "soil_moisture_30cm", "soil_moisture_40cm", "soil_temp_10cm", "soil_temp_20cm", "soil_temp_30cm", "soil_temp_40cm",
+].join(",");
+
+export type HiveMonitor = { id: string; name: string | null; rows: HiveReading[] };
+
 /** Current conditions assembled from the most recent non-null value of each field. */
 export type Current = Omit<Partial<Reading>, "time"> & { last_seen: string | null };
 

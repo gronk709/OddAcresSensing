@@ -14,7 +14,7 @@ const supabase = createClient(
   { auth: { persistSession: false } },
 );
 
-/** decoded_payload label -> readings column */
+/** decoded_payload label -> readings column (weather stations) */
 const FIELDS: Record<string, string> = {
   // sdi_0, ATMOS 41
   "air-temperature": "temperature_c",
@@ -48,7 +48,36 @@ const FIELDS: Record<string, string> = {
  */
 const MAX_RAIN_MM_PER_UPLINK = 20;
 
-type Item = { label: string; value: unknown; unit?: string; source?: string };
+type Item = {
+  label: string; value: unknown; unit?: string; source?: string; channelId?: number;
+};
+
+const DEPTHS_CM = [10, 20, 30, 40];
+
+/**
+ * hive_readings column for one hive-monitor value, or null if it is not stored.
+ * The soil probe (EnviroPro EP100, four depths) is read over SDI-12 in blocks of
+ * three then one: sdi_1/sdi_2 are moisture, sdi_3/sdi_4 are temperature.
+ * Channel 1 is assumed to be the shallowest.
+ */
+function hiveColumn({ label, source, channelId }: Item): string | null {
+  if (label === "weight") return "weight_kg";
+  if (label === "battery-voltage") return "battery_v";
+  if (label === "solar-voltage") return "solar_v";
+  if (label === "temperature" && source === "adc" && channelId === 1) return "hive_temp_c";
+
+  const soil = label === "soil-moisture"
+    ? { prefix: "soil_moisture", first: "sdi_1", rest: "sdi_2" }
+    : label === "soil-temperature"
+      ? { prefix: "soil_temp", first: "sdi_3", rest: "sdi_4" }
+      : null;
+  if (!soil || !channelId) return null;
+
+  const index = source === soil.first && channelId <= 3 ? channelId - 1
+    : source === soil.rest && channelId === 1 ? 3
+    : null;
+  return index === null ? null : `${soil.prefix}_${DEPTHS_CM[index]}cm`;
+}
 
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -96,6 +125,18 @@ Deno.serve(async (req) => {
     .slice()
     .sort((a: any, b: any) => (b.rssi ?? -999) - (a.rssi ?? -999))[0];
 
+  // Route by the device's registered kind. An unregistered device counts as a
+  // hive monitor when its TTN application name ends in "hives".
+  const { data: known, error: lookupError } = await supabase
+    .from("devices")
+    .select("kind")
+    .eq("id", deviceId)
+    .maybeSingle();
+  // Do not guess on a failed lookup; a non-2xx makes TTN retry.
+  if (lookupError) return new Response(lookupError.message, { status: 500 });
+  const appId: string = env.end_device_ids.application_ids?.application_id ?? "";
+  const kind: string = known?.kind ?? (appId.endsWith("hives") ? "hive" : "weather");
+
   const row: Record<string, unknown> = {
     device_id: deviceId,
     time: up.received_at ?? env.received_at,
@@ -106,7 +147,7 @@ Deno.serve(async (req) => {
   };
 
   for (const item of items) {
-    const column = FIELDS[item.label];
+    const column = kind === "hive" ? hiveColumn(item) : FIELDS[item.label];
     if (column && typeof item.value === "number") row[column] = item.value;
   }
 
@@ -123,11 +164,11 @@ Deno.serve(async (req) => {
 
   await supabase
     .from("devices")
-    .upsert({ id: deviceId }, { onConflict: "id", ignoreDuplicates: true });
+    .upsert({ id: deviceId, kind }, { onConflict: "id", ignoreDuplicates: true });
 
   // TTN retries on a non-2xx, so inserts must be idempotent.
   const { error } = await supabase
-    .from("readings")
+    .from(kind === "hive" ? "hive_readings" : "readings")
     .upsert(row, { onConflict: "device_id,time", ignoreDuplicates: true });
 
   if (error) {
