@@ -19,18 +19,21 @@ type Props = {
   digits?: number;
   /** Force the y axis to start at zero, for quantities where zero is meaningful. */
   zeroBased?: boolean;
+  /** Span the whole grid row instead of two thirds of it. */
+  full?: boolean;
 };
 
 export default function TrendChart({
-  title, note, unit, hue, traces, digits = 1, zeroBased = false,
+  title, note, unit, hue, traces, digits = 1, zeroBased = false, full = false,
 }: Props) {
+  const span = full ? "full" : "wide";
   const svgRef = useRef<SVGSVGElement>(null);
   const [cursor, setCursor] = useState<number | null>(null);
 
   const all = traces.flatMap((t) => t.points);
   if (all.length < 2) {
     return (
-      <section className="tile wide" style={{ ["--tile-hue" as string]: hue }}>
+      <section className={`tile ${span}`} style={{ ["--tile-hue" as string]: hue }}>
         <h2>{title}</h2>
         <p className="tile-note">Not enough readings yet to draw a line.</p>
       </section>
@@ -85,7 +88,7 @@ export default function TrendChart({
     : clockTime(new Date(t1).toISOString());
 
   return (
-    <section className="tile wide" style={{ ["--tile-hue" as string]: hue }}>
+    <section className={`tile ${span}`} style={{ ["--tile-hue" as string]: hue }}>
       <div className="chart-head">
         <div>
           <h2>{title}</h2>

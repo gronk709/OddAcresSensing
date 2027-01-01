@@ -26,6 +26,15 @@ function points(rows: HiveReading[], field: Field) {
   });
 }
 
+/** One line per probe depth for soil moisture or soil temperature. */
+function depthTraces(rows: HiveReading[], kind: "moisture" | "temp") {
+  return DEPTHS.map((d) => ({
+    points: points(rows, `soil_${kind}_${d}cm`),
+    color: `var(--depth-${d})`,
+    label: `${d} cm`,
+  }));
+}
+
 function Hive({ monitor }: { monitor: HiveMonitor }) {
   const [rows, setRows] = useState(monitor.rows);
   const [now, setNow] = useState(() => Date.now());
@@ -121,6 +130,24 @@ function Hive({ monitor }: { monitor: HiveMonitor }) {
           unit="°C"
           hue="var(--temperature)"
           traces={[{ points: points(rows, "hive_temp_c"), color: "var(--temperature)", label: "Inside" }]}
+        />
+
+        <TrendChart
+          full
+          title="Soil moisture by depth"
+          note="Last 48 hours"
+          unit="%"
+          hue="var(--rain)"
+          traces={depthTraces(rows, "moisture")}
+        />
+
+        <TrendChart
+          full
+          title="Soil temperature by depth"
+          note="Last 48 hours"
+          unit="°C"
+          hue="var(--temperature)"
+          traces={depthTraces(rows, "temp")}
         />
       </div>
     </section>

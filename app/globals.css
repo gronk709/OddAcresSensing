@@ -13,6 +13,7 @@
   --solar:       #c98a06;
   --pressure:    #5b4a8a;
   --dew:         #1f8a8a;
+  --depth-10: #c2571a; --depth-20: #3d8b37; --depth-30: #2b6cb0; --depth-40: #7b3fa0;
   --rose-1: #d3e6f0; --rose-2: #a3cbe0; --rose-3: #6aa7c7; --rose-4: #2e6e8e;
   --rose-5: #e0a12b; --rose-6: #d2561f; --rose-7: #b02a2a; --rose-8: #5e1414;
   --lightning:   #8e2e2e;
@@ -37,6 +38,7 @@
     --solar:       #e8b43c;
     --pressure:    #a596d4;
     --dew:         #5cc4c4;
+    --depth-10: #f0955a; --depth-20: #7fce78; --depth-30: #6fa8ec; --depth-40: #c493e4;
     --rose-1: #34505f; --rose-2: #44738d; --rose-3: #5a9dbd; --rose-4: #7cc2e0;
     --rose-5: #e8b43c; --rose-6: #ee7a4a; --rose-7: #f0605a; --rose-8: #ffb0b0;
     --lightning:   #e07070;
@@ -252,6 +254,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.015em; }
 
 .chart-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
@@ -339,6 +342,6 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.015em; }
 /* ----------------------------------------------------------------- narrow */
 
 @media (max-width: 860px) {
-  .tile, .tile.wide, .tile.half { grid-column: span 12; }
+  .tile, .tile.wide, .tile.half, .tile.full { grid-column: span 12; }
   .now { grid-template-columns: 1fr; gap: 1.25rem; padding: 1.75rem 0 1.5rem; }
 }
